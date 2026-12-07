@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./device-adaptation.css";
 import { RegisterServiceWorker } from "./register-sw";
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
