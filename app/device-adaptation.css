@@ -1,14 +1,20 @@
-/* Device adaptation: touch screens, foldables (iPhone Duo) and short
-   landscape screens. Loaded after globals.css so these rules win at equal
-   specificity. */
+/* Device adaptation: touch screens, foldables (iPhone Duo) and screens
+   between phone and desktop width. Loaded after globals.css so these rules
+   win at equal specificity.
 
-/* ---- PR 1: sidebar layouts (wider than 700px) ---- */
+   Screen tiers:
+     compact  up to 600px      phone layout (globals.css)
+     medium   601px to 1023px  icon rail sidebar (this file)
+     wide     1024px and up    full sidebar (globals.css) */
 
-/* Sidebar layout: scroll instead of cutting off lists, household and
-   sign out when the screen is short (iPhone Duo sideways ~543px tall,
-   iPhone landscape ~400px). */
-@media (min-width: 701px) {
+/* ---- Sidebar behaviour (wider than 600px) ---- */
+
+/* Scroll instead of cutting off lists, household and sign out when the
+   screen is short (iPhone Duo sideways ~543px tall, iPhone landscape
+   ~400px). */
+@media (min-width: 601px) {
   .sidebar {
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -16,7 +22,7 @@
 }
 
 /* Tighter vertical spacing on short landscape screens. */
-@media (min-width: 701px) and (max-height: 640px) {
+@media (min-width: 601px) and (max-height: 640px) {
   .sidebar { padding-top: 16px; padding-bottom: 12px; }
   .brand { padding-bottom: 14px; }
   .group-heading { margin: 16px 9px 8px; }
@@ -27,7 +33,7 @@
    unreachable (iPhone Duo unfolded, iPad Air, iPhone landscape). Show them
    and give them a bigger hit area. Mouse and trackpad users keep the
    hover reveal. */
-@media (min-width: 701px) and (hover: none), (min-width: 701px) and (pointer: coarse) {
+@media (min-width: 601px) and (hover: none), (min-width: 601px) and (pointer: coarse) {
   .group-row .group-delete,
   .group-row .group-move {
     width: 32px;
@@ -43,11 +49,47 @@
   .select-box { opacity: .85; }
 }
 
-/* ---- PR 2: compact top bar and task rows ---- */
+/* ---- Medium tier: icon rail sidebar (601px to 1023px) ----
+   Covers the iPhone Duo unfolded (upright ~669px, sideways ~951px), iPad
+   Air 11" portrait (820px) and iPhone landscape. Lists are managed from
+   the group strip above the tasks, which is already shown below 1100px. */
+@media (min-width: 601px) and (max-width: 1023px) {
+  .app-shell { grid-template-columns: 76px minmax(0, 1fr); }
+  .sidebar { padding: 16px 8px 12px; }
+  .brand { justify-content: center; padding: 0 0 16px; }
+  .brand > span:last-child { display: none; }
+  .main-nav { gap: 4px; }
+  .main-nav button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 54px;
+    padding: 6px 2px;
+    font-size: 10px;
+    text-align: center;
+  }
+  .main-nav .nav-count { display: none; }
+  .group-heading, .group-list { display: none; }
+  .account-card {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 4px;
+    padding: 12px 0 0;
+  }
+  .account-card div { display: none; }
+}
 
-/* Wider than 600px the overflow wrappers disappear from layout, so the
+/* Short landscape screens in the medium tier (iPhone landscape, Duo folded
+   sideways): fit the rail without much scrolling. */
+@media (min-width: 601px) and (max-width: 1023px) and (max-height: 560px) {
+  .main-nav button { min-height: 44px; }
+  .brand { padding-bottom: 8px; }
+}
+
+/* ---- Compact top bar (1023px and below) ----
+   Wider than 1023px the overflow wrappers disappear from layout, so the
    notification / theme / export buttons sit in the top bar exactly as
-   before. The toggles only exist on compact screens. */
+   before. The toggles only exist on narrower screens. */
 .overflow-wrap, .overflow-menu { display: contents; }
 .overflow-toggle, .select-toggle { display: none; }
 .select-toggle {
@@ -64,15 +106,9 @@
   cursor: pointer;
 }
 
-@media (max-width: 700px) {
-  /* The sort note was hidden with span:last-child; it is no longer the
-     last child now that the Select toggle follows it. */
-  .list-header .sort-note { display: none; }
-}
-
-@media (max-width: 600px) {
-  /* Top bar: notifications, theme and CSV export move into a menu so
-     the search field keeps a usable width. */
+@media (max-width: 1023px) {
+  /* Notifications, theme and CSV export move into a menu so the search
+     field keeps a usable width next to the rail or the phone edges. */
   .overflow-wrap { display: block; position: relative; order: 5; }
   .overflow-toggle { display: inline-flex; font-size: 22px; line-height: 1; padding-bottom: 4px; }
   .overflow-menu {
@@ -90,22 +126,55 @@
   }
   .overflow-wrap.open .overflow-menu { display: flex; }
 
-  /* Task list: the row checkbox appears only in Select mode (or when
-     already checked). */
-  .select-toggle { display: inline-flex; align-items: center; }
-  .task-list:not(.select-mode) .select-box:not(:checked) { display: none; }
+  /* Repeating and Bulk add show only their icons. The text stays in the
+     page for screen readers instead of being removed. */
+  .bulk-button { padding-inline: 12px; }
+  .bulk-button span {
+    display: inline;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
 
-  /* Household rows: assignee picker gets its own line under the title. */
+/* ---- Narrow rows (700px and below) ---- */
+@media (max-width: 700px) {
+  /* Three 150px summary tiles do not fit next to the rail. */
+  .summary-strip div {
+    min-width: 0;
+    flex: 1;
+    margin-right: 10px;
+    padding-right: 10px;
+    display: grid;
+    gap: 2px;
+  }
+
+  /* Household rows: the assignee picker gets its own line under the
+     title instead of squeezing it. */
   .task-row { flex-wrap: wrap; align-content: center; row-gap: 6px; }
   .task-row .assignee-select {
     order: 9;
-    flex: 0 0 calc(100% - 40px);
+    flex: 0 0 calc(100% - 72px);
     max-width: none;
-    margin-left: 40px;
-  }
-  .task-list.select-mode .task-row .assignee-select {
-    flex-basis: calc(100% - 72px);
     margin-left: 72px;
+  }
+}
+
+/* ---- Phone (600px and below) ---- */
+@media (max-width: 600px) {
+  /* The sort note was hidden with span:last-child; it is no longer the
+     last child now that the Select toggle follows it. */
+  .list-header .sort-note { display: none; }
+
+  /* Row checkboxes appear only in Select mode (or when already checked). */
+  .select-toggle { display: inline-flex; align-items: center; }
+  .task-list:not(.select-mode) .select-box:not(:checked) { display: none; }
+  .task-list:not(.select-mode) .task-row .assignee-select {
+    flex-basis: calc(100% - 40px);
+    margin-left: 40px;
   }
 }
 
