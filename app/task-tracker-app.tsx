@@ -273,6 +273,8 @@ export default function TaskTrackerApp() {
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>("all");
   const [statsView, setStatsView] = useState<"me" | "household">("me");
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
   const [seriesModalTask, setSeriesModalTask] = useState<Task | null>(null);
@@ -409,6 +411,7 @@ export default function TaskTrackerApp() {
         setDeleteGroupId(null);
         setMoveGroupId(null);
         setConfirmSignOut(false);
+        setMenuOpen(false);
         setExpandedTaskId(null);
         setSeriesModalTask(null);
         return;
@@ -427,6 +430,17 @@ export default function TaskTrackerApp() {
     window.addEventListener("keydown", handleKeydown);
     return () => window.removeEventListener("keydown", handleKeydown);
   }, [authStatus]);
+
+  // Closes the compact top-bar menu when tapping anywhere outside it.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnOutsidePress = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest(".overflow-wrap")) setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePress);
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePress);
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!user || !db) return;
@@ -620,6 +634,11 @@ export default function TaskTrackerApp() {
     } else {
       setNotice("Notification permission wasn't granted.");
     }
+  };
+
+  const toggleSelectMode = () => {
+    if (selectMode) setSelected([]);
+    setSelectMode((current) => !current);
   };
 
   const resetComposer = () => {
@@ -1020,12 +1039,17 @@ export default function TaskTrackerApp() {
           <label className="search"><span><IconSearch /></span><input ref={searchInputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search tasks" aria-label="Search tasks" title="Press / to search" /></label>
           <div className="sync-state" data-online={online}><i />{syncText}</div>
           <div className="top-actions">
-            <button className={`quiet-button icon-button ${notifyEnabled ? "active-toggle" : ""}`} aria-label={notifyEnabled ? "Turn off due-today notifications" : "Notify me about tasks due today"} title={notifyEnabled ? "Due-today notifications on" : "Notify me about tasks due today"} onClick={toggleNotifications}><IconBell /></button>
-            <button className="quiet-button icon-button" aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Light mode" : "Dark mode"} onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}>{theme === "dark" ? <IconSun /> : <IconMoon />}</button>
-            <button className="quiet-button icon-button" aria-label="Export tasks as CSV" title="Export CSV" onClick={exportTasksAsCsv}><IconDownload /></button>
+            <div className={`overflow-wrap${menuOpen ? " open" : ""}`}>
+              <button type="button" className="quiet-button icon-button overflow-toggle" aria-label="More actions" aria-haspopup="true" aria-expanded={menuOpen} onClick={() => setMenuOpen((current) => !current)}>&#8943;</button>
+              <div className="overflow-menu">
+                <button className={`quiet-button icon-button ${notifyEnabled ? "active-toggle" : ""}`} aria-label={notifyEnabled ? "Turn off due-today notifications" : "Notify me about tasks due today"} title={notifyEnabled ? "Due-today notifications on" : "Notify me about tasks due today"} onClick={() => { setMenuOpen(false); toggleNotifications(); }}><IconBell /></button>
+                <button className="quiet-button icon-button" aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Light mode" : "Dark mode"} onClick={() => { setMenuOpen(false); setTheme((current) => (current === "dark" ? "light" : "dark")); }}>{theme === "dark" ? <IconSun /> : <IconMoon />}</button>
+                <button className="quiet-button icon-button" aria-label="Export tasks as CSV" title="Export CSV" onClick={() => { setMenuOpen(false); exportTasksAsCsv(); }}><IconDownload /></button>
+              </div>
+            </div>
             <button className="bulk-button" onClick={() => setComposer("recurring")}><IconRepeat /> <span>Repeating</span></button>
             <button className="bulk-button" onClick={() => setComposer("bulk")}><IconPlus /> <span>Bulk add</span></button>
-            <button className="add-button" onClick={() => setComposer("single")}><IconPlus /> Add task</button>
+            <button className="add-button" aria-label="Add task" onClick={() => setComposer("single")}><IconPlus /> <span className="add-label">Add task</span></button>
           </div>
         </header>
 
@@ -1166,8 +1190,8 @@ export default function TaskTrackerApp() {
             </div>
           ) : (
             <>
-              <div className="list-header"><span>{visible.length} tasks</span><span>Sorted by due date</span></div>
-              <div className="task-list" aria-busy={!groupsLoaded || !tasksLoaded}>
+              <div className="list-header"><span>{visible.length} tasks</span><span className="sort-note">Sorted by due date</span><button type="button" className="select-toggle" aria-pressed={selectMode} onClick={toggleSelectMode}>{selectMode ? "Done" : "Select"}</button></div>
+              <div className={`task-list${selectMode ? " select-mode" : ""}`} aria-busy={!groupsLoaded || !tasksLoaded}>
                 {(!groupsLoaded || !tasksLoaded) && <div className="empty-state"><span className="loading-dot">T</span><h2>Syncing your day</h2><p>Your tasks will appear in a moment.</p></div>}
                 {groupsLoaded && tasksLoaded && visible.map((task) => {
                   const group = groupById(task.groupId);

@@ -1,7 +1,8 @@
 /* Device adaptation: touch screens, foldables (iPhone Duo) and short
    landscape screens. Loaded after globals.css so these rules win at equal
-   specificity. Everything here is scoped to widths above 700px; the phone
-   layout in globals.css is left untouched. */
+   specificity. */
+
+/* ---- PR 1: sidebar layouts (wider than 700px) ---- */
 
 /* Sidebar layout: scroll instead of cutting off lists, household and
    sign out when the screen is short (iPhone Duo sideways ~543px tall,
@@ -40,4 +41,75 @@
   .group-row .group-nav-button.has-move { padding-right: 72px; }
   .row-delete { opacity: .72; }
   .select-box { opacity: .85; }
+}
+
+/* ---- PR 2: compact top bar and task rows ---- */
+
+/* Wider than 600px the overflow wrappers disappear from layout, so the
+   notification / theme / export buttons sit in the top bar exactly as
+   before. The toggles only exist on compact screens. */
+.overflow-wrap, .overflow-menu { display: contents; }
+.overflow-toggle, .select-toggle { display: none; }
+.select-toggle {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  /* The sort note was hidden with span:last-child; it is no longer the
+     last child now that the Select toggle follows it. */
+  .list-header .sort-note { display: none; }
+}
+
+@media (max-width: 600px) {
+  /* Top bar: notifications, theme and CSV export move into a menu so
+     the search field keeps a usable width. */
+  .overflow-wrap { display: block; position: relative; order: 5; }
+  .overflow-toggle { display: inline-flex; font-size: 22px; line-height: 1; padding-bottom: 4px; }
+  .overflow-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 12;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+    box-shadow: 0 12px 32px rgba(20, 22, 18, .22);
+  }
+  .overflow-wrap.open .overflow-menu { display: flex; }
+
+  /* Task list: the row checkbox appears only in Select mode (or when
+     already checked). */
+  .select-toggle { display: inline-flex; align-items: center; }
+  .task-list:not(.select-mode) .select-box:not(:checked) { display: none; }
+
+  /* Household rows: assignee picker gets its own line under the title. */
+  .task-row { flex-wrap: wrap; align-content: center; row-gap: 6px; }
+  .task-row .assignee-select {
+    order: 9;
+    flex: 0 0 calc(100% - 40px);
+    max-width: none;
+    margin-left: 40px;
+  }
+  .task-list.select-mode .task-row .assignee-select {
+    flex-basis: calc(100% - 72px);
+    margin-left: 72px;
+  }
+}
+
+@media (max-width: 430px) {
+  /* Add task becomes icon-only on the narrowest phones. */
+  .add-label { display: none; }
 }
